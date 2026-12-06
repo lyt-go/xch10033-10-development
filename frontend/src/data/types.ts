@@ -18,6 +18,8 @@ export type ModuleMeta = {
   actions: string[]
   actionTargets: Record<string, string>
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
+  /** 动作执行前需要补录的字段（如交还点位时领取巡查表编号）。 */
+  actionPrompts?: Record<string, string[]>
   metrics: string[]
 }
 
@@ -31,6 +33,22 @@ export type PageResult = {
 export type ActionResult = {
   ok: boolean
   message: string
+  entry?: EntryRow | null
+}
+
+/** 外业临时接管：瓶签提交资格与旧号追溯。 */
+export type Eligibility = {
+  can_submit: boolean
+  提交来源: string
+  关联回执: string
+  message: string
+}
+
+export type BottleTrace = {
+  瓶签号: string
+  found: boolean
+  submission: EntryRow | null
+  eligibility?: Eligibility
 }
 
 export type OverviewResult = {

@@ -38,11 +38,48 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values?: Record<string, string>,
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
   })
+  return await response.json()
+}
+
+/** 外业瓶签提交：走幂等端点，同一瓶签号重投不会产生第二条记录。 */
+export async function submitBottle(
+  values: Record<string, string>,
+): Promise<ActionResult> {
+  const response = await request('/api/field-work/bottle-submissions', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
+  })
+  return await response.json()
+}
+
+/** 交还后凭旧瓶签号追溯尚未受理的提交与当前提交资格。 */
+export async function traceBottle(
+  bottleNo: string,
+  team?: string,
+): Promise<import('@/data/types').BottleTrace> {
+  const query = new URLSearchParams()
+  if (team) query.set('team', team)
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  const response = await request(`/api/field-work/bottles/${encodeURIComponent(bottleNo)}/trace${suffix}`)
+  if (!response.ok) throw new Error('旧号追溯失败')
+  return await response.json()
+}
+
+/** 查询某测组在指定（地块，点位）的当前瓶签提交资格。 */
+export async function fetchEligibility(
+  plot: string,
+  point: string,
+  team: string,
+): Promise<import('@/data/types').Eligibility> {
+  const query = new URLSearchParams({ plot, point, team })
+  const response = await request(`/api/field-work/eligibility?${query.toString()}`)
+  if (!response.ok) throw new Error('提交资格查询失败')
   return await response.json()
 }
 

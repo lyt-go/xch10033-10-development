@@ -5,6 +5,8 @@ from app.services.base import BaseModuleService
 from app.services.plot_register import PlotRegisterService
 from app.services.sample_point import SamplePointService
 from app.services.sample_dispatch import SampleDispatchService
+from app.services.point_handover import PointHandoverService
+from app.services.bottle_submission import BottleSubmissionService
 from app.services.detect_result import DetectResultService
 from app.services.risk_grade import RiskGradeService
 from app.services.remedy_plan import RemedyPlanService
@@ -25,6 +27,8 @@ SERVICES: dict[str, BaseModuleService] = {
     "plot_register": PlotRegisterService(),
     "sample_point": SamplePointService(),
     "sample_dispatch": SampleDispatchService(),
+    "point_handover": PointHandoverService(),
+    "bottle_submission": BottleSubmissionService(),
     "detect_result": DetectResultService(),
     "risk_grade": RiskGradeService(),
     "remedy_plan": RemedyPlanService(),

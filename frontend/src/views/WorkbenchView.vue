@@ -56,7 +56,7 @@
               class="link"
               type="button"
               :data-testid="`action-${row.id}-${action}`"
-              @click="runAction(action, row)"
+              @click="onActionClick(action, row)"
             >
               {{ action }}
             </button>
@@ -81,6 +81,23 @@
           <button class="btn" type="button" @click="showCreate = false">取消</button>
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
             {{ creating ? '提交中…' : '确认登记' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div v-if="promptAction" class="modal-backdrop" data-testid="action-prompt-modal">
+      <form class="modal" @submit.prevent="confirmPromptAction">
+        <h3>{{ promptAction.name }} · 行 #{{ promptAction.row.id }}</h3>
+        <p class="page-desc">执行该动作前需要补录以下交接凭据。</p>
+        <label v-for="field in promptFields" :key="field" class="create-field">
+          <span>{{ field }}</span>
+          <input v-model="promptValues[field]" :data-testid="`prompt-${field}`" required />
+        </label>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="promptAction = null">取消</button>
+          <button class="btn primary" data-testid="submit-prompt" type="submit" :disabled="creating">
+            {{ creating ? '提交中…' : '确认执行' }}
           </button>
         </div>
       </form>
@@ -115,6 +132,11 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const promptAction = ref<{ name: string; row: EntryRow } | null>(null)
+const promptValues = ref<Record<string, string>>({})
+const promptFields = computed(() =>
+  promptAction.value ? (meta.actionPrompts?.[promptAction.value.name] ?? []) : [],
+)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -160,6 +182,34 @@ async function submitCreate() {
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '登记失败'
+  } finally {
+    creating.value = false
+  }
+}
+
+function onActionClick(action: string, row: EntryRow) {
+  const fields = meta.actionPrompts?.[action] ?? []
+  if (fields.length) {
+    promptAction.value = { name: action, row }
+    promptValues.value = Object.fromEntries(fields.map((field) => [field, '']))
+    errorMessage.value = ''
+    return
+  }
+  void runAction(action, row)
+}
+
+async function confirmPromptAction() {
+  if (!promptAction.value) return
+  const { name, row } = promptAction.value
+  creating.value = true
+  errorMessage.value = ''
+  try {
+    const result = await applyAction(meta.key, Number(row.id), name, promptValues.value)
+    if (!result.ok) throw new Error(result.message)
+    promptAction.value = null
+    await reload()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '操作失败'
   } finally {
     creating.value = false
   }
